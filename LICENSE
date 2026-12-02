@@ -1,0 +1,40 @@
+HarfStudio
+
+Copyright (c) 2026 Mohammad Razavi. All rights reserved.
+Published by Brilliant Zone SPC.
+
+HarfStudio is proprietary freeware: closed source, and free of charge for personal use.
+
+1. Free for personal use. You may download, install and use HarfStudio free of charge, for as long
+   as you like, for personal, non-commercial use: your own documents, for yourself, at home or for
+   your studies.
+
+2. Businesses and organisations. Use by or for a business or an organisation, or for work you are
+   paid for, is not covered by this licence. Please ask first: support@harf.one.
+
+3. What you may not do. You may not:
+   - redistribute HarfStudio or these release files (the installers and SHA256SUMS), or pass
+     copies of them on to others, changed or not; share a link to this repository or to
+     https://harf.one instead;
+   - sell, rent, lend or sublicense HarfStudio, or offer it as a service to others;
+   - re-host HarfStudio or these release files, changed or not, anywhere else;
+   - modify, decompile or reverse engineer HarfStudio, except where the law allows it.
+   Copies made by GitHub itself, and links to this repository, are allowed.
+
+4. No warranty. HarfStudio is provided free and "as is", without warranty of any kind, express or
+   implied, including the warranties of merchantability, fitness for a particular purpose and
+   non-infringement, as far as the law allows. As far as the law allows, the author and the
+   publisher are not liable for any claim, damages or other liability arising from HarfStudio or
+   its use. Updates and support are given as far as the publisher can, with no promise of either.
+
+5. Terms. HarfStudio's Terms, https://harf.one/en/terms (also in Arabic, Persian, Russian and
+   Chinese on https://harf.one), say the same in more detail and apply too.
+
+6. Open-source components. HarfStudio includes open-source components (among them PDFium, ONNX
+   Runtime, llama.cpp and the bundled fonts). Each keeps its own licence; their texts ship with the
+   app, in its `licenses` and font folders. Nothing in this licence limits your rights under them.
+
+7. This repository's guides. The README.md and AGENTS.md files in this repository may be copied
+   and quoted freely.
+
+Contact: support@harf.one
