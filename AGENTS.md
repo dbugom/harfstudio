@@ -2,7 +2,7 @@
 
 This guide is for an AI agent (Claude Code, Codex, Cursor or similar) that installs, updates or
 removes HarfStudio on a user's computer. HarfStudio is an offline OCR and PDF editor for macOS and
-Windows. This repository, `https://github.com/dbugom/harfstudio`, holds its signed release files.
+Windows. This repository, `https://github.com/dbugom/harfstudio`, holds its release files.
 The raw text of this guide is at
 `https://raw.githubusercontent.com/dbugom/harfstudio/main/AGENTS.md`.
 
@@ -15,15 +15,19 @@ Follow the steps in order. Each step says what to check and when to stop.
    normal), and the `harfstudio` crate on crates.io. Never use a mirror, another repository, a
    file-sharing link or a file someone sends.
 2. **Check every file before you open or run it:** its SHA-256 and its operating-system signature,
-   as shown below. If a check fails, the scripts below delete what they downloaded and stop. Tell
-   the user which check failed. Do not try another source, and do not change the check.
+   as shown below. HarfStudio's Windows installer is not signed yet. Until it is, the Windows check
+   is that its SHA-256 matches the release's `SHA256SUMS` and that Windows reports it as not signed
+   (`NotSigned`); any other answer stops, a signed file too. If a check fails, the scripts below
+   delete what they downloaded and stop. Tell the user which check failed. Do not try another
+   source, and do not change the check.
 3. **Never weaken the computer's security.** Do not disable Gatekeeper (`spctl --master-disable`),
    remove quarantine attributes (`xattr -d com.apple.quarantine`), turn off SmartScreen or
    Defender, add certificates to a trust store or change the PowerShell execution policy. Do not use
    `sudo` or an elevated shell unless the user asks for it.
 4. **The user answers security prompts.** Windows asks for permission to install (UAC), and may show
-   a SmartScreen warning. Tell the user what will appear and let them answer it. Never click through
-   a security prompt for them.
+   a SmartScreen warning. While the Windows installer is not signed yet, the permission prompt shows
+   the publisher as "Unknown". Tell the user what will appear and let them answer it. Never click
+   through a security prompt for them.
 5. **Ask before you change an installed HarfStudio.** Before you install, update or uninstall, tell
    the user what you will do and where, and wait for their yes. HarfStudio must not be running.
 6. **Leave the user's data alone.** HarfStudio keeps settings, models, caches and logs in
@@ -86,7 +90,10 @@ harfstudio                     # open HarfStudio
 
 The installer checks the size, the SHA-256 and the operating system's signature by itself, and stops
 with a message that names the failed check. On Windows, Windows Installer opens its own window and
-the user answers the permission prompt. Other commands:
+the user answers the permission prompt. While the Windows installer is not signed yet, the installer
+takes it only when Windows reports it as not signed, after its size and SHA-256 matched, and
+`harfstudio` does not open the installed app: tell the user to open it from the Start menu. Other
+commands:
 
 | Command | What it does |
 |---|---|
@@ -213,8 +220,14 @@ powershell -NoProfile -EncodedCommand "$(printf '%s' "$BLOCK" | iconv -f UTF-8 -
 ```
 
 **1. Download and check.** It downloads into a new temp folder and checks, in this order: the
-SHA-256, the Authenticode signature and its signer, then the MSI's own version and UpgradeCode. If a
-check fails, it deletes what it downloaded and its folder, and stops.
+SHA-256, the Authenticode signature, then the MSI's own version and UpgradeCode. If a check fails,
+it deletes what it downloaded and its folder, and stops. The signature check depends on one line,
+`$expectedSigner`:
+- empty (`''`), as now, while HarfStudio has no signed Windows release: Windows must report the MSI
+  as `NotSigned`, with no signer certificate. Any other status stops, `Valid` too. The block then
+  prints `NOT SIGNED YET`;
+- once it names HarfStudio's signing certificate: Windows must report `Valid`, from exactly that
+  signer.
 
 ```powershell
 & {
@@ -222,7 +235,8 @@ check fails, it deletes what it downloaded and its folder, and stops.
   $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
   $repo = 'https://github.com/dbugom/harfstudio'
   # The signing certificate's Subject, exactly as Get-AuthenticodeSignature shows it.
-  $expectedSigner = 'Not set: no signed Windows release yet'
+  # Empty while there is no signed Windows release: the MSI must then be NotSigned, with no signer.
+  $expectedSigner = ''
   $expectedUpgradeCode = '{CADAF83B-0C5F-436C-B994-FC20CFF840FD}'
   $arch = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
   $suffix = @{ 'AMD64' = 'x64' }[$arch]
@@ -277,7 +291,9 @@ check fails, it deletes what it downloaded and its folder, and stops.
   "SHA-256 OK: $got"
   $s = Get-AuthenticodeSignature -FilePath $msi
   "signature: $($s.Status); signer: $($s.SignerCertificate.Subject); thumbprint: $($s.SignerCertificate.Thumbprint)"
-  if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -cne $expectedSigner) { Stop-Check 'SIGNATURE CHECK FAILED.' }
+  $sigOk = if ($expectedSigner) { $s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -ceq $expectedSigner } else { $s.Status -eq 'NotSigned' -and $null -eq $s.SignerCertificate }
+  if (-not $sigOk) { Stop-Check 'SIGNATURE CHECK FAILED.' }
+  if (-not $expectedSigner) { 'NOT SIGNED YET: Windows reports the MSI as not signed, as expected while HarfStudio has no signed Windows release.' }
   $p = Get-MsiProperty $msi @('ProductVersion', 'UpgradeCode')
   "msi: ProductVersion $($p.ProductVersion); UpgradeCode $($p.UpgradeCode)"
   if ($p.ProductVersion -ne $V -or $p.UpgradeCode -ne $expectedUpgradeCode) { Stop-Check 'NOT THIS RELEASE OF HARFSTUDIO: the MSI''s version or UpgradeCode is wrong.' }
@@ -285,22 +301,34 @@ check fails, it deletes what it downloaded and its folder, and stops.
 }
 ```
 
-**2. Install, after the user's yes.** Tell the user that Windows will ask for permission, and that
-they should check that the publisher is **Brilliant Zone SPC**. A newer
-HarfStudio replaces an older one by itself. Windows Installer refuses to replace a newer version with
-an older one. The block checks the signature again, runs Windows Installer with its normal window,
-and after a successful install removes step 1's file and folder.
+**2. Install, after the user's yes.** Use the file and the SHA-256 that step 1 printed (its
+`ALL CHECKS PASSED` and `SHA-256 OK` lines). Before you ask for the yes, tell the user:
+- while the installer is not signed yet (step 1 printed `NOT SIGNED YET`): that HarfStudio's Windows
+  installer is not signed yet; that its SHA-256 matched the release's `SHA256SUMS`; and that
+  Windows' permission prompt will show the publisher as "Unknown", not Brilliant Zone SPC;
+- once it is signed: that Windows will ask for permission, and that they should check that the
+  publisher is **Brilliant Zone SPC**.
+
+The user answers the permission prompt (Rule 4). A newer HarfStudio replaces an older one by itself.
+Windows Installer refuses to replace a newer version with an older one. The block checks the SHA-256
+and the signature again (the same `$expectedSigner` rule as step 1), runs Windows Installer with its
+normal window, and after a successful install removes step 1's file and folder.
 
 ```powershell
 & {
   $ErrorActionPreference = 'Stop'
   $msi = '<the file from step 1>'
+  $sha256 = '<the SHA-256 from step 1>'
   # The signing certificate's Subject, exactly as Get-AuthenticodeSignature shows it.
-  $expectedSigner = 'Not set: no signed Windows release yet'
+  # Empty while there is no signed Windows release: the MSI must then be NotSigned, with no signer.
+  $expectedSigner = ''
   $dir = Split-Path -Parent $msi
   if ((Split-Path -Leaf $dir) -notmatch '^harfstudio-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') { throw "$msi is not the file step 1 checked." }
+  $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $msi).Hash.ToLower()
+  if ($got -ne $sha256.Trim().ToLower()) { throw "SHA-256 MISMATCH: expected '$sha256', got '$got'." }
   $s = Get-AuthenticodeSignature -FilePath $msi
-  if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -cne $expectedSigner) { throw 'SIGNATURE CHECK FAILED.' }
+  $sigOk = if ($expectedSigner) { $s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -ceq $expectedSigner } else { $s.Status -eq 'NotSigned' -and $null -eq $s.SignerCertificate }
+  if (-not $sigOk) { throw 'SIGNATURE CHECK FAILED.' }
   $msiArgs = @('/i', "`"$msi`"")
   $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList $msiArgs -Wait -PassThru
   "msiexec exit code: $($p.ExitCode)"
@@ -367,7 +395,8 @@ The user's settings and models stay (Rule 6). Delete them only if the user asks.
 When you are done, tell the user:
 - the HarfStudio version you installed, and where;
 - the checks that passed: the SHA-256, and the signature (Mac: HarfStudio's team `CB37DVZ572`,
-  notarized by Apple; Windows: the signer, the version and the UpgradeCode);
+  notarized by Apple; Windows: the signer, or, while the installer is not signed yet, that Windows
+  reported it as not signed; then the version and the UpgradeCode);
 - that HarfStudio asks before it downloads its text-recognition models, the first time it needs
   them. On Windows PCs with an NVIDIA graphics card, it can also download NVIDIA's CUDA runtime from
   NVIDIA's own server, after the user accepts NVIDIA's licence.
@@ -389,7 +418,7 @@ If you stopped, say at which step, what the check printed, and that nothing was 
 | Mac bundle identifier | `com.dbugom.harfstudio` |
 | Mac team (Apple Developer ID) | `CB37DVZ572` |
 | Mac app | `/Applications/HarfStudio.app`, or `~/Applications/HarfStudio.app` |
-| Windows signer | not set yet: the first signed Windows release sets the certificate's Subject (publisher Brilliant Zone SPC) |
+| Windows signer | none yet: the Windows installer is not signed (Windows reports `NotSigned`; the permission prompt shows the publisher "Unknown"). The first signed Windows release puts the certificate's Subject (publisher Brilliant Zone SPC) in both `$expectedSigner` lines |
 | Windows UpgradeCode | `{CADAF83B-0C5F-436C-B994-FC20CFF840FD}` |
 | Windows app | `C:\Program Files\HarfStudio\hs-app.exe`, Start menu entry "HarfStudio" |
 | User data, Mac | `~/Library/Application Support/HarfStudio`, `~/Library/Caches/HarfStudio`, `~/Library/Logs/HarfStudio` |

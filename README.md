@@ -7,7 +7,7 @@ are never uploaded.
 HarfStudio is **free for personal, non-commercial use**, with every feature and no time limit. You
 need no account. For a business or an organisation, please write to support@harf.one first.
 
-This repository holds HarfStudio's **release files only**: the signed installers, a checksum list,
+This repository holds HarfStudio's **release files only**: the installers, a checksum list,
 this README and a guide for AI agents. HarfStudio is closed source: its source code is not
 published here.
 
@@ -26,6 +26,9 @@ for each kind of computer:
 
 `SHA256SUMS` in the same release lists the SHA-256 of every file.
 
+The Windows installer is not signed yet. Windows will warn you before it installs HarfStudio: see
+**Install on Windows** below.
+
 There is no build for Macs with an Intel processor or for Windows on ARM PCs. If the latest release
 has no file for your computer, there is no build for it yet.
 
@@ -41,16 +44,25 @@ and get it again from this page.
 
 ## Install on Windows
 
+Your browser may warn that the file isn't commonly downloaded, because it is new. To keep it, open
+the warning's menu and choose **Keep** (in Edge, then **Keep anyway**).
+
 1. Double-click the MSI.
-2. Windows asks for permission to install. Check the publisher, then choose **Yes**.
-3. Open HarfStudio from the Start menu.
+2. Microsoft Defender SmartScreen shows "Windows protected your PC", because the installer is not
+   signed yet. Choose **More info**, then **Run anyway**.
+3. Windows asks for permission to install, with the publisher shown as "Unknown". Choose **Yes**.
+4. Open HarfStudio from the Start menu.
+
+Windows warns because the installer is not signed yet. To be sure the file is the one we published,
+compare its SHA-256 with the one in `SHA256SUMS` before you run it (see "Check your download"). If
+they differ, delete the file and do not run it.
+
+On Windows 11, if Smart App Control is switched on, Windows may block the installer with no "Run
+anyway" button. HarfStudio cannot be installed on that PC until the installer is signed.
 
 HarfStudio is installed in `C:\Program Files\HarfStudio`. A newer version replaces an older one. To go
 back to an older version, uninstall first.
 
-If Windows SmartScreen shows "Windows protected your PC", choose **More info** and read the
-publisher. If it is **Brilliant Zone SPC**, you can choose **Run anyway**.
-If it says "Unknown publisher", do not run the file: delete it and download it again from this page.
 
 ## Or install with cargo
 
@@ -62,9 +74,11 @@ harfstudio
 ```
 
 This builds a small installer program from [crates.io](https://crates.io/crates/harfstudio). It
-downloads the right file for your computer from this page, checks its size and SHA-256 against values
-fixed inside the installer, checks the signature with your operating system, and installs it. After
-that, `harfstudio` opens HarfStudio. Run `harfstudio help` to see all its commands.
+downloads the right file for your computer from this page, checks its size and SHA-256 against the
+values built into the installer, and installs it. On a Mac it also checks Apple's signature. The
+Windows installer is not signed yet, so on a PC the size and SHA-256 are the check. After that,
+`harfstudio` opens HarfStudio on a Mac; on a PC, open it from the Start menu. Run `harfstudio help`
+to see all its commands.
 
 ## Check your download
 
@@ -100,6 +114,10 @@ computer and never uploads them. It goes online only for these, at fixed address
 - the update check: once a day HarfStudio asks `api.harf.one` for the number of the latest version,
   so it can tell you when an update is out. It sends no ID and nothing about you or your
   documents. You can turn it off in HarfStudio's settings.
+
+On a Windows PC, Photo erase can use Microsoft's DirectML, which is off unless you choose it. Its
+licence says it may send usage data to Microsoft, under your Windows diagnostic-data settings.
+HarfStudio itself sends nothing.
 
 It never sends your documents, file names or what you do in HarfStudio. Downloads from
 [harf.one](https://harf.one/en/download) are counted by file, day and country, with no IP address
