@@ -107,8 +107,9 @@ To remove everything, delete those folders too. Your documents are never touched
 
 HarfStudio needs no account and sends no telemetry. It reads and edits your documents on your
 computer and never uploads them. It goes online only for these, at fixed addresses:
-- its text-recognition models, the first time they are needed and after asking you (each file
-  checked by SHA-256);
+- its text-recognition models, the first time they are needed and after asking you, and once more,
+  in the background, when an update brings a new text-recognition model, which then replaces the
+  old one (each file checked by SHA-256);
 - on Windows PCs with an NVIDIA graphics card, NVIDIA's CUDA runtime, from NVIDIA's own server,
   after you accept NVIDIA's licence (checked by SHA-256);
 - the update check: once a day HarfStudio asks `api.harf.one` for the number of the latest version,

@@ -398,7 +398,8 @@ When you are done, tell the user:
   notarized by Apple; Windows: the signer, or, while the installer is not signed yet, that Windows
   reported it as not signed; then the version and the UpgradeCode);
 - that HarfStudio asks before it downloads its text-recognition models, the first time it needs
-  them. On Windows PCs with an NVIDIA graphics card, it can also download NVIDIA's CUDA runtime from
+  them. When an update brings a new text-recognition model, HarfStudio downloads it once in the
+  background (up to about 4 GB) and removes the old one when the new one is ready. On Windows PCs with an NVIDIA graphics card, it can also download NVIDIA's CUDA runtime from
   NVIDIA's own server, after the user accepts NVIDIA's licence.
 - that HarfStudio is free for personal, non-commercial use (a business or an organisation writes
   to support@harf.one first), and that help is in the chat at `https://harf.one/en/help`;
